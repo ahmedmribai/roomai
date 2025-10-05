@@ -3,28 +3,33 @@ import Link from "next/link";
 
 export default function Header() {
   return (
-    <header className="flex flex-col xs:flex-row justify-between items-center w-full mt-3 border-b pb-7 sm:px-4 px-2 border-gray-500 gap-2">
-      <Link href="/" className="flex space-x-2">
-        <Image
-          alt="header text"
-          src="/bed.svg"
-          className="sm:w-10 sm:h-10 w-9 h-9"
-          width={24}
-          height={24}
-        />
-        <h1 className="sm:text-3xl text-xl font-bold ml-2 tracking-tight">
-          roomGPT.io
+    <header className="flex flex-col xs:flex-row justify-between items-center w-full mt-3 border-b pb-7 sm:px-4 px-2 border-gray-700/50 gap-2">
+      <Link href="/" className="flex space-x-3 items-center group">
+        <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl">
+          <Image
+            alt="RoomAI logo"
+            src="/bed.svg"
+            className="sm:w-6 sm:h-6 w-5 h-5 filter brightness-0 invert"
+            width={24}
+            height={24}
+          />
+        </div>
+        <h1 className="sm:text-3xl text-xl font-bold tracking-tight bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent group-hover:from-blue-300 group-hover:to-purple-300 transition-all duration-300">
+          RoomAI 
         </h1>
       </Link>
-      <a
-        className="flex max-w-fit items-center justify-center space-x-2 rounded-full border border-blue-600 text-white px-5 py-2 text-sm shadow-md hover:bg-blue-500 bg-blue-600 font-medium transition"
-        href="https://github.com/Nutlope/roomGPT"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <Github />
-        <p>Star on GitHub</p>
-      </a>
+      
+      <div className="flex items-center space-x-4">
+        <a
+          className="flex max-w-fit items-center justify-center space-x-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white px-6 py-3 text-sm shadow-lg hover:shadow-blue-500/25 font-medium transition-all duration-300 transform hover:scale-105"
+          href="https://github.com/ahmedmribai"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Github />
+          <p>Star on GitHub</p>
+        </a>
+      </div>
     </header>
   );
 }

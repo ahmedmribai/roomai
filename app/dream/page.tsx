@@ -12,10 +12,16 @@ import Header from "../../components/Header";
 import LoadingDots from "../../components/LoadingDots";
 import ResizablePanel from "../../components/ResizablePanel";
 import Toggle from "../../components/Toggle";
+import ProgressIndicator from "../../components/ProgressIndicator";
+import ErrorHandler from "../../components/ErrorHandler";
+import ImageZoom from "../../components/ImageZoom";
+import SocialShare from "../../components/SocialShare";
+import HistoryPanel, { saveToHistory } from "../../components/HistoryPanel";
 import appendNewToName from "../../utils/appendNewToName";
 import downloadPhoto from "../../utils/downloadPhoto";
 import DropDown from "../../components/DropDown";
 import { roomType, rooms, themeType, themes } from "../../utils/dropdownTypes";
+import { trackRoomGeneration, trackInteraction, trackError, measurePerformance } from "../../utils/analytics";
 
 const options: UploadWidgetConfig = {
   apiKey: !!process.env.NEXT_PUBLIC_UPLOAD_API_KEY
@@ -51,6 +57,18 @@ export default function DreamPage() {
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [theme, setTheme] = useState<themeType>("Modern");
   const [room, setRoom] = useState<roomType>("Living Room");
+  const [processingStep, setProcessingStep] = useState<number>(0);
+  const [estimatedTime, setEstimatedTime] = useState<number>(0);
+  const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [showSocialShare, setShowSocialShare] = useState<boolean>(false);
+
+  const processingSteps = [
+    "Uploading",
+    "Analyzing", 
+    "Processing",
+    "Generating",
+    "Finalizing"
+  ];
 
   const UploadDropZone = () => (
     <UploadDropzone
@@ -78,24 +96,56 @@ export default function DreamPage() {
   );
 
   async function generatePhoto(fileUrl: string) {
+    const startTime = Date.now();
+    trackInteraction('generate_button', 'click');
+    
     await new Promise((resolve) => setTimeout(resolve, 200));
     setLoading(true);
-    const res = await fetch("/generate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ imageUrl: fileUrl, theme, room }),
-    });
+    setError(null);
+    setProcessingStep(0);
+    setEstimatedTime(30);
 
-    let newPhoto = await res.json();
-    if (res.status !== 200) {
-      setError(newPhoto);
-    } else {
-      setRestoredImage(newPhoto[1]);
+    // Simulate processing steps with progress
+    const stepDurations = [2000, 3000, 15000, 8000, 2000]; // milliseconds for each step
+    let totalTime = stepDurations.reduce((sum, time) => sum + time, 0);
+    
+    for (let i = 0; i < processingSteps.length - 1; i++) {
+      setProcessingStep(i);
+      setEstimatedTime(Math.round((totalTime - stepDurations.slice(0, i + 1).reduce((sum, time) => sum + time, 0)) / 1000));
+      await new Promise(resolve => setTimeout(resolve, stepDurations[i]));
     }
+    
+    setProcessingStep(processingSteps.length - 1);
+    
+    try {
+      const res = await fetch("/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ imageUrl: fileUrl, theme, room }),
+      });
+
+      let newPhoto = await res.json();
+      if (res.status !== 200) {
+        setError(newPhoto);
+      } else {
+        const processingTime = Date.now() - startTime;
+        setRestoredImage(newPhoto[1]);
+        // Save to history
+        saveToHistory(fileUrl, newPhoto[1], room, theme);
+        // Track successful generation
+        trackRoomGeneration(room, theme, processingTime);
+      }
+    } catch (err) {
+      const errorMessage = 'Network error: Please check your connection and try again.';
+      setError(errorMessage);
+      trackError(errorMessage, 'room_generation');
+    }
+    
     setTimeout(() => {
       setLoading(false);
+      setProcessingStep(0);
     }, 1300);
   }
 
@@ -103,7 +153,11 @@ export default function DreamPage() {
     <div className="flex max-w-6xl mx-auto flex-col items-center justify-center py-2 min-h-screen">
       <Header />
       <main className="flex flex-1 w-full flex-col items-center justify-center text-center px-4 mt-4 sm:mb-0 mb-8">
-        <h1 className="mx-auto max-w-4xl font-display text-4xl font-bold tracking-normal text-slate-100 sm:text-6xl mb-5">
+        <h1 
+          className="mx-auto max-w-4xl font-display text-4xl font-bold tracking-normal text-slate-100 sm:text-6xl mb-5"
+          role="heading"
+          aria-level={1}
+        >
           Generate your <span className="text-blue-600">dream</span> room
         </h1>
         <ResizablePanel>
@@ -117,18 +171,20 @@ export default function DreamPage() {
                         src="/number-1-white.svg"
                         width={30}
                         height={30}
-                        alt="1 icon"
+                        alt="Step 1"
                       />
-                      <p className="text-left font-medium">
+                      <p className="text-left font-medium" id="theme-label">
                         Choose your room theme.
                       </p>
                     </div>
                     <DropDown
                       theme={theme}
-                      setTheme={(newTheme) =>
-                        setTheme(newTheme as typeof theme)
-                      }
+                      setTheme={(newTheme) => {
+                        setTheme(newTheme as typeof theme);
+                        trackInteraction('theme_selector', 'change');
+                      }}
                       themes={themes}
+                      aria-labelledby="theme-label"
                     />
                   </div>
                   <div className="space-y-4 w-full max-w-sm">
@@ -137,16 +193,20 @@ export default function DreamPage() {
                         src="/number-2-white.svg"
                         width={30}
                         height={30}
-                        alt="1 icon"
+                        alt="Step 2"
                       />
-                      <p className="text-left font-medium">
+                      <p className="text-left font-medium" id="room-label">
                         Choose your room type.
                       </p>
                     </div>
                     <DropDown
                       theme={room}
-                      setTheme={(newRoom) => setRoom(newRoom as typeof room)}
+                      setTheme={(newRoom) => {
+                        setRoom(newRoom as typeof room);
+                        trackInteraction('room_selector', 'change');
+                      }}
                       themes={rooms}
+                      aria-labelledby="room-label"
                     />
                   </div>
                   <div className="mt-4 w-full max-w-sm">
@@ -155,9 +215,9 @@ export default function DreamPage() {
                         src="/number-3-white.svg"
                         width={30}
                         height={30}
-                        alt="1 icon"
+                        alt="Step 3"
                       />
-                      <p className="text-left font-medium">
+                      <p className="text-left font-medium" id="upload-label">
                         Upload a picture of your room.
                       </p>
                     </div>
@@ -225,24 +285,36 @@ export default function DreamPage() {
                 </div>
               )}
               {loading && (
-                <button
-                  disabled
-                  className="bg-blue-500 rounded-full text-white font-medium px-4 pt-2 pb-3 mt-8 w-40"
-                >
-                  <span className="pt-4">
-                    <LoadingDots color="white" style="large" />
-                  </span>
-                </button>
-              )}
-              {error && (
-                <div
-                  className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl mt-8"
-                  role="alert"
-                >
-                  <span className="block sm:inline">{error}</span>
+                <div className="mt-8 w-full max-w-md">
+                  <ProgressIndicator
+                    currentStep={processingStep}
+                    totalSteps={processingSteps.length}
+                    stepLabels={processingSteps}
+                    estimatedTime={estimatedTime}
+                  />
                 </div>
               )}
-              <div className="flex space-x-2 justify-center">
+              <ErrorHandler
+                error={error}
+                onRetry={() => originalPhoto && generatePhoto(originalPhoto)}
+                onDismiss={() => setError(null)}
+                className="mt-8 max-w-md mx-auto"
+              />
+              <div className="flex flex-wrap gap-2 justify-center mt-8">
+                <button
+                  onClick={() => {
+                    setShowHistory(true);
+                    trackInteraction('history_button', 'click');
+                  }}
+                  className="bg-gray-600 rounded-full text-white font-medium px-4 py-2 hover:bg-gray-700 transition flex items-center space-x-2 focus:outline-none focus:ring-4 focus:ring-gray-300"
+                  aria-label="View generation history"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>History</span>
+                </button>
+                
                 {originalPhoto && !loading && (
                   <button
                     onClick={() => {
@@ -250,31 +322,74 @@ export default function DreamPage() {
                       setRestoredImage(null);
                       setRestoredLoaded(false);
                       setError(null);
+                      trackInteraction('new_room_button', 'click');
                     }}
-                    className="bg-blue-500 rounded-full text-white font-medium px-4 py-2 mt-8 hover:bg-blue-500/80 transition"
+                    className="bg-blue-500 rounded-full text-white font-medium px-4 py-2 hover:bg-blue-500/80 transition focus:outline-none focus:ring-4 focus:ring-blue-300"
+                    aria-label="Start new room generation"
                   >
                     Generate New Room
                   </button>
                 )}
+                
                 {restoredLoaded && (
-                  <button
-                    onClick={() => {
-                      downloadPhoto(
-                        restoredImage!,
-                        appendNewToName(photoName!)
-                      );
-                    }}
-                    className="bg-white rounded-full text-black border font-medium px-4 py-2 mt-8 hover:bg-gray-100 transition"
-                  >
-                    Download Generated Room
-                  </button>
+                  <>
+                    <button
+                      onClick={() => {
+                        downloadPhoto(
+                          restoredImage!,
+                          appendNewToName(photoName!)
+                        );
+                        trackInteraction('download_button', 'click');
+                      }}
+                      className="bg-white rounded-full text-black border font-medium px-4 py-2 hover:bg-gray-100 transition focus:outline-none focus:ring-4 focus:ring-gray-300"
+                      aria-label="Download generated room image"
+                    >
+                      Download Generated Room
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowSocialShare(!showSocialShare);
+                        trackInteraction('share_button', 'click');
+                      }}
+                      className="bg-green-600 rounded-full text-white font-medium px-4 py-2 hover:bg-green-700 transition flex items-center space-x-2 focus:outline-none focus:ring-4 focus:ring-green-300"
+                      aria-label="Share generated room on social media"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                      </svg>
+                      <span>Share</span>
+                    </button>
+                  </>
                 )}
               </div>
+              
+              {showSocialShare && restoredImage && (
+                <SocialShare
+                  imageUrl={restoredImage}
+                  roomType={room}
+                  theme={theme}
+                  className="mt-6 max-w-md mx-auto"
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </ResizablePanel>
       </main>
       <Footer />
+      
+      {/* History Panel */}
+      <HistoryPanel
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        onSelectHistory={(historyItem) => {
+          setOriginalPhoto(historyItem.originalImage);
+          setRestoredImage(historyItem.generatedImage);
+          setRoom(historyItem.roomType as roomType);
+          setTheme(historyItem.theme as themeType);
+          setRestoredLoaded(true);
+          setShowHistory(false);
+        }}
+      />
     </div>
   );
 }

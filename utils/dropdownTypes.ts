@@ -3,7 +3,19 @@ export type themeType =
   | "Vintage"
   | "Minimalist"
   | "Professional"
-  | "Tropical";
+  | "Tropical"
+  | "Industrial"
+  | "Scandinavian"
+  | "Bohemian"
+  | "Art Deco"
+  | "Mid-Century"
+  | "Rustic"
+  | "Contemporary"
+  | "Traditional"
+  | "Eclectic"
+  | "Luxury"
+  | "Budget-Friendly"
+  | "Eco-Friendly";
 
 export type roomType =
   | "Living Room"
@@ -11,7 +23,20 @@ export type roomType =
   | "Bedroom"
   | "Bathroom"
   | "Office"
-  | "Gaming Room";
+  | "Gaming Room"
+  | "Kitchen"
+  | "Home Theater"
+  | "Kids Room"
+  | "Nursery"
+  | "Study Room"
+  | "Gym/Fitness"
+  | "Laundry Room"
+  | "Walk-in Closet"
+  | "Balcony/Patio"
+  | "Basement"
+  | "Attic"
+  | "Hallway"
+  | "Guest Room";
 
 export const themes: themeType[] = [
   "Modern",
@@ -19,7 +44,20 @@ export const themes: themeType[] = [
   "Professional",
   "Tropical",
   "Vintage",
+  "Industrial",
+  "Scandinavian",
+  "Bohemian",
+  "Art Deco",
+  "Mid-Century",
+  "Rustic",
+  "Contemporary",
+  "Traditional",
+  "Eclectic",
+  "Luxury",
+  "Budget-Friendly",
+  "Eco-Friendly",
 ];
+
 export const rooms: roomType[] = [
   "Living Room",
   "Dining Room",
@@ -27,4 +65,17 @@ export const rooms: roomType[] = [
   "Bedroom",
   "Bathroom",
   "Gaming Room",
+  "Kitchen",
+  "Home Theater",
+  "Kids Room",
+  "Nursery",
+  "Study Room",
+  "Gym/Fitness",
+  "Laundry Room",
+  "Walk-in Closet",
+  "Balcony/Patio",
+  "Basement",
+  "Attic",
+  "Hallway",
+  "Guest Room",
 ];

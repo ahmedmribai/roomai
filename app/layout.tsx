@@ -36,9 +36,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="bg-[#17181C] text-white">
-        {children}
+    <html lang="en" className="dark">
+      <body className="bg-gray-900 text-white antialiased">
+        <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+          {children}
+        </div>
         <Analytics />
       </body>
     </html>
